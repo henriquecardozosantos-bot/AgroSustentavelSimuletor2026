@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulador de Fluxo de Caixa - Agrinho</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background-color: #f4f7f6;
+        color: #333;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+      }
+      .container {
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        padding: 30px;
+        width: 100%;
+        max-width: 600px;
+      }
+      h1 {
+        color: #2e7d32;
+        text-align: center;
+        font-size: 24px;
+      }
+      .painel-financeiro {
+        display: flex;
+        justify-content: space-between;
+        background: #e8f5e9;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 18px;
+        font-weight: bold;
+      }
+      .saldo-positivo {
+        color: #2e7d32;
+      }
+      .saldo-negativo {
+        color: #c62828;
+      }
+      .caixa-texto {
+        border-left: 4px solid #2e7d32;
+        padding-left: 15px;
+        margin-bottom: 20px;
+        line-height: 1.6;
+      }
+      .botoes {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .btn {
+        background: #ffffff;
+        border: 2px solid #2e7d32;
+        color: #2e7d32;
+        padding: 12px;
+        border-radius: 6px;
+        font-size: 15px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: 0.2s;
+        text-align: left;
+      }
+      .btn:hover {
+        background: #2e7d32;
+        color: #ffffff;
+      }
+      .historico {
+        margin-top: 20px;
+        font-size: 14px;
+        color: #666;
+        max-height: 100px;
+        overflow-y: auto;
+        border-top: 1px solid #ddd;
+        padding-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>📊 Gestão Financeira: Agro Sustentável</h1>
+
+      <div class="painel-financeiro">
+        <span>💰 Saldo em Caixa:</span>
+        <span id="saldo" class="saldo-positivo">R$ 50.000</span>
+      </div>
+
+      <div class="caixa-texto">
+        <p id="descricao-cenario">
+          Sua safra foi planejada. Agora você precisa gerenciar a renda e os
+          gastos operacionais do mês para não fechar no vermelho.
+        </p>
+      </div>
+
+      <div class="botoes" id="area-botoes"></div>
+
+      <div class="historico" id="historico-caixa">
+        <strong>Extrato de Operações:</strong><br />
+        • Início do ciclo com capital de giro: +R$ 50.000
+      </div>
+    </div>
+
+    <script>
+      let saldo = 50000;
+      let etapa = 0;
+      const historicoEl = document.getElementById("historico-caixa");
+
+      const cenarios = [
+        {
+          texto:
+            "💰 REGISTRO DE RENDA: Cooperativa local fechou a compra antecipada de parte da sua produção de milho.",
+          opcoes: [
+            {
+              text: "Receber Renda e investir em tecnologia de irrigação eficiente (-R$ 15.000)",
+              valor: 25000 - 15000,
+              msg: "Renda recebida com investimento em gotejamento.",
+            },
+            {
+              text: "Receber Renda total e manter em caixa sem melhorias ambientais (💸 +R$ 25.000)",
+              valor: 25000,
+              msg: "Renda total adicionada ao caixa.",
+            },
+          ],
+        },
+        {
+          texto:
+            "🛠️ GASTO OPERACIONAL: Manutenção obrigatória das colheitadeiras e equipamentos de proteção.",
+          opcoes: [
+            {
+              text: "Pagar revisão completa para reduzir emissão de fumaça (📉 -R$ 10.000)",
+              valor: -10000,
+              msg: "Gasto com manutenção ecoeficiente realizado.",
+            },
+            {
+              text: "Fazer apenas o conserto básico para economizar (📉 -R$ 4.000)",
+              valor: -4000,
+              msg: "Gasto mínimo com manutenção básica.",
+            },
+          ],
+        },
+        {
+          texto:
+            "🌿 ENTRADA DE CRÉDITO: Sua propriedade manteve a mata ciliar intacta, gerando bônus verde.",
+          opcoes: [
+            {
+              text: "Resgatar Renda de incentivo à preservação (📈 +R$ 12.000)",
+              valor: 12000,
+              msg: "Renda de bônus ambiental recebida.",
+            },
+          ],
+        },
+        {
+          texto:
+            "🐛 GASTO COM PRAGAS: Uma infestação inesperada exige controle rápido nas folhas.",
+          opcoes: [
+            {
+              text: "Adquirir Bioinsumos e defensivos biológicos (📉 -R$ 18.000)",
+              valor: -18000,
+              msg: "Gasto com controle biológico sustentável.",
+            },
+            {
+              text: "Comprar defensivos químicos tradicionais de baixo custo (📉 -R$ 8.000)",
+              valor: -8000,
+              msg: "Gasto com defensivos químicos padrão.",
+            },
+          ],
+        },
+      ];
+
+      function atualizarVisual() {
+        const saldoEl = document.getElementById("saldo");
+        saldoEl.innerText = `R$ ${saldo.toLocaleString("pt-BR")}`;
+
+        if (saldo < 0) {
+          saldoEl.className = "saldo-negativo";
+          finalizarJogo(
+            "❌ FALÊNCIA! Seus gastos superaram sua renda acumulada. O planejamento financeiro é vital para manter o Agro Forte."
+          );
+          return;
+        } else {
+          saldoEl.className = "saldo-positivo";
+        }
+
+        if (etapa < cenarios.length) {
+          const cenarioAtual = cenarios[etapa];
+          document.getElementById("descricao-cenario").innerText =
+            cenarioAtual.texto;
+
+          const areaBotoes = document.getElementById("area-botoes");
+          areaBotoes.innerHTML = "";
+
+          cenarioAtual.opcoes.forEach((opcao) => {
+            const botao = document.createElement("button");
+            botao.className = "btn";
+            botao.innerText = opcao.text;
+            botao.onclick = () => processarDecisao(opcao.valor, opcao.msg);
+            areaBotoes.appendChild(botao);
+          });
+        } else {
+          finalizarJogo(
+            `🏆 SAFRA FINALIZADA!<br><br>Você gerenciou o fluxo de caixa com sucesso. Seu saldo final líquido é de <b>R$ ${saldo.toLocaleString(
+              "pt-BR"
+            )}</b>.<br>Manter o controle sobre o que entra e o que sai é o que permite ao produtor investir em um futuro sustentável!`
+          );
+        }
+      }
+
+      function processarDecisao(valor, mensagem) {
+        saldo += valor;
+
+        // Adiciona ao extrato visual
+        const sinal = valor >= 0 ? "+" : "";
+        historicoEl.innerHTML += `<br>• ${mensagem}: ${sinal}R$ ${valor.toLocaleString(
+          "pt-BR"
+        )}`;
+
+        etapa++;
+        atualizarVisual();
+      }
+
+      function finalizarJogo(mensagem) {
+        document.getElementById("descricao-cenario").innerHTML = mensaje =
+          mensagem;
+        document.getElementById("area-botoes").innerHTML = `
+            <button class="btn" style="text-align:center;" onclick="window.location.reload()">🔄 Reiniciar Fluxo de Caixa</button>
+        `;
+      }
+
+      atualizarVisual();
+    </script>
+  </body>
+</html>
